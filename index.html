@@ -1,0 +1,493 @@
+html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#002b80">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Planner Anual - Rutinas y Hábitos</title>
+  <style>
+    :root {
+      --primary-dark: #002060;
+      --primary: #0044cc;
+      --primary-light: #2b7de9;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #e11d48;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 2px 0 0; font-size: 0.75rem; opacity: 0.85; }
+    nav {
+      display: flex; overflow-x: auto; background: white;
+      border-bottom: 2px solid var(--primary-light); position: sticky; top: 62px; z-index: 99;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav button {
+      flex: 0 0 auto; padding: 11px 13px; border: none; background: none;
+      font-weight: 600; font-size: 0.82rem; color: var(--muted); cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); background: #eff6ff; }
+    .section { display: none; padding: 14px; max-width: 900px; margin: auto; }
+    .section.active { display: block; }
+    .sheet-bar {
+      background: #e2e8f0; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      border: 1px solid var(--border);
+    }
+    .sheet-bar select { flex: 1; min-width: 160px; font-weight: 700; color: var(--primary-dark); background: white; }
+    .history-badge {
+      display: none; background: #fef3c7; color: #92400e; padding: 6px 10px;
+      border-radius: 8px; font-size: 0.8rem; font-weight: 600; margin-bottom: 12px; border: 1px solid #f59e0b;
+    }
+    .card {
+      background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      background: var(--primary-light); color: white; padding: 10px 14px; font-weight: 700;
+      font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .card-header.dark { background: var(--primary-dark); }
+    .card-body { padding: 12px; }
+    input[type="text"], input[type="time"], input[type="date"], input[type="number"], textarea, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.88rem; color: var(--text); background: #f8fafc;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); background: white; }
+    textarea { resize: vertical; min-height: 65px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { background: var(--primary-light); color: white; padding: 8px 6px; text-align: left; }
+    td { border: 1px solid var(--border); padding: 5px; }
+    td input { border: none; background: transparent; padding: 4px; width: 100%; }
+    .progress-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 8px 0; }
+    .prog-step {
+      padding: 7px 2px; text-align: center; font-size: 0.7rem; font-weight: 700;
+      border: 1px solid var(--primary-light); border-radius: 6px; cursor: pointer;
+      background: white; color: var(--primary);
+    }
+    .prog-step.filled { background: var(--primary-light); color: white; }
+    .habit-days { display: flex; gap: 4px; overflow-x: auto; padding: 6px 0; }
+    .day-box {
+      min-width: 29px; height: 29px; border-radius: 6px; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+      font-weight: 600; cursor: pointer; user-select: none;
+    }
+    .day-box.done { background: var(--success); color: white; border-color: var(--success); }
+    .btn {
+      background: var(--primary); color: white; border: none; padding: 8px 12px;
+      border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; white-space: nowrap;
+    }
+    .btn-new { background: var(--success); }
+    .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+    .btn-bell { background: #f59e0b; color: white; border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.8rem; }
+    .btn-del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+    .check-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+    .check-row input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--primary); }
+    .check-row input[type="text"].checked { text-decoration: line-through; color: var(--muted); }
+    #alarmToast {
+      display: none; position: fixed; bottom: 16px; left: 16px; right: 16px;
+      background: var(--primary-dark); color: white; padding: 14px; border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3); z-index: 999; justify-content: space-between; align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PLANNER DIGITAL ANUAL</h1>
+  <p>Hojas dinámicas con historial oculto y recordatorios</p>
+</header>
+
+<nav id="mainNav">
+  <button class="active" onclick="showTab('horario', this)">⏰ Horario/Semana</button>
+  <button onclick="showTab('rutinas', this)">☀️ Rutinas/Hábitos</button>
+  <button onclick="showTab('metas', this)">🎯 Metas/Proyectos</button>
+  <button onclick="showTab('escuela', this)">🎓 Calificaciones</button>
+  <button onclick="showTab('finanzas', this)">💰 Finanzas</button>
+  <button onclick="showTab('anual', this)">📅 Fechas/Notas</button>
+</nav>
+
+<div id="horario" class="section active">
+  <div class="sheet-bar">
+    <span>📂 Hoja:</span>
+    <select id="sel_semanas" onchange="cambiarHoja('semanas', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('semanas', 'Ej. Semana 2 - Enero')">+ Nueva Semana</button>
+  </div>
+  <div id="badge_semanas" class="history-badge">👁️ Estás viendo una semana pasada del historial.</div>
+  <div class="card">
+    <div class="card-header">
+      <span>HORARIO DIARIO (6 AM - 11 PM)</span>
+      <select id="diaSelector" onchange="renderHorario()" style="width:auto; padding:4px 8px; font-weight:bold;">
+        <option value="LUNES">Lunes</option><option value="MARTES">Martes</option>
+        <option value="MIERCOLES">Miércoles</option><option value="JUEVES">Jueves</option>
+        <option value="VIERNES">Viernes</option><option value="SABADO">Sábado</option><option value="DOMINGO">Domingo</option>
+      </select>
+    </div>
+    <div class="card-body"><div id="horasContainer"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header dark">RESUMEN Y PRIORIDADES DE ESTA SEMANA</div>
+    <div class="card-body">
+      <input type="text" id="semPrioridades" placeholder="Prioridades clave de la semana..." oninput="saveSheetField('semanas', 'prioridades', this.value)" style="margin-bottom:10px;">
+      <textarea id="semNotas" placeholder="Notas generales o pendientes para la siguiente semana..." oninput="saveSheetField('semanas', 'notas', this.value)"></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="rutinas" class="section">
+  <div class="sheet-bar">
+    <span>📂 Mes:</span>
+    <select id="sel_meses" onchange="cambiarHoja('meses', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('meses', 'Ej. Febrero 2027')">+ Nuevo Mes</button>
+  </div>
+  <div id="badge_meses" class="history-badge">👁️ Estás consultando el registro de un mes anterior.</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">☀️ RUTINA DE MAÑANA</div>
+      <div class="card-body">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="time" id="horaDespertar" onchange="saveSheetField('meses', 'horaDespertar', this.value)">
+          <button class="btn-bell" onclick="programarAlarma('Rutina de Mañana', document.getElementById('horaDespertar').value)">🔔 Alarma</button>
+        </div>
+        <textarea id="porQueManana" placeholder="¿Por qué creé esta rutina?" oninput="saveSheetField('meses', 'porQueManana', this.value)" style="margin-bottom:8px;"></textarea>
+        <div id="accionesManana"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header dark">🌙 RUTINA DE NOCHE</div>
+      <div class="card-body">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="time" id="horaAcostar" onchange="saveSheetField('meses', 'horaAcostar', this.value)">
+          <button class="btn-bell" onclick="programarAlarma('Rutina de Noche', document.getElementById('horaAcostar').value)">🔔 Alarma</button>
+        </div>
+        <textarea id="porQueNoche" placeholder="¿Por qué creé esta rutina?" oninput="saveSheetField('meses', 'porQueNoche', this.value)" style="margin-bottom:8px;"></textarea>
+        <div id="accionesNoche"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    html
+    <div class="card-header">SEGUIMIENTO DE HÁBITOS (DÍAS 1 AL 31)</div>
+    <div class="card-body">
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="nuevoHabito" placeholder="Nuevo hábito (ej. Leer 20 min)...">
+        <button class="btn" onclick="addHabito()">Agregar</button>
+      </div>
+      <div id="habitosContainer"></div>
+    </div>
+  </div>
+</div>
+
+<div id="metas" class="section">
+  <div class="sheet-bar">
+    <span>📂 Hoja:</span>
+    <select id="sel_proyectos" onchange="cambiarHoja('proyectos', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('proyectos', 'Ej. Proyecto Final / Meta Q2')">+ Nueva Meta/Proyecto</button>
+  </div>
+  <div id="badge_proyectos" class="history-badge">👁️ Estás viendo una meta o proyecto archivado.</div>
+  <div class="card">
+    <div class="card-header">MI META PRINCIPAL Y ESTRATEGIA</div>
+    <div class="card-body">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="text" id="metaTitulo" placeholder="Mi meta principal..." oninput="saveSheetField('proyectos', 'metaTitulo', this.value)">
+        <input type="text" id="metaPorQue" placeholder="¿Por qué es importante?" oninput="saveSheetField('proyectos', 'metaPorQue', this.value)">
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div><small>Fecha inicio:</small><input type="date" id="metaInicio" onchange="saveSheetField('proyectos', 'metaInicio', this.value)"></div>
+        <div><small>Fecha límite:</small><input type="date" id="metaLimite" onchange="saveSheetField('proyectos', 'metaLimite', this.value)"></div>
+      </div>
+      <textarea id="metaEstrategia" placeholder="Estrategia y recursos necesarios..." oninput="saveSheetField('proyectos', 'metaEstrategia', this.value)"></textarea>
+      <div style="margin-top:8px;">
+        <small><strong>Barra de Progreso:</strong></small>
+        <div class="progress-bar" id="progMeta"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header dark">MIS ACCIONES CLAVE Y LOGROS</div>
+    <div class="card-body">
+      <div id="accionesProyectoContainer"></div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <input type="text" id="nuevaAccionProy" placeholder="Agregar paso o acción...">
+        <button class="btn" onclick="addAccionProyecto()">+</button>
+      </div>
+      <textarea id="metaLogros" placeholder="Logros alcanzados en esta hoja..." oninput="saveSheetField('proyectos', 'metaLogros', this.value)" style="margin-top:10px;"></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="escuela" class="section">
+  <div class="sheet-bar">
+    <span>📂 Periodo:</span>
+    <select id="sel_periodos" onchange="cambiarHoja('periodos', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('periodos', 'Ej. Semestre 2 / Parcial 2')">+ Nuevo Periodo</button>
+  </div>
+  <div id="badge_periodos" class="history-badge">👁️ Estás consultando calificaciones de un periodo anterior.</div>
+  <div class="card">
+    <div class="card-header">
+      <span>CONTROL DE CALIFICACIONES</span>
+      <button class="btn btn-sm" style="background:white; color:var(--primary);" onclick="addMateria()">+ Materia</button>
+    </div>
+    <div class="card-body" id="materiasContainer"></div>
+  </div>
+</div>
+
+<div id="finanzas" class="section">
+  <div class="sheet-bar">
+    <span>📂 Corte:</span>
+    <select id="sel_finanzas" onchange="cambiarHoja('finanzas', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('finanzas', 'Ej. Corte Febrero')">+ Nuevo Corte</button>
+  </div>
+  <div id="badge_finanzas" class="history-badge">👁️ Estás viendo un corte financiero pasado.</div>
+  <div class="card">
+    <div class="card-header">MIS FINANZAS Y GASTOS</div>
+    <div class="card-body">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <input type="text" id="finConcepto" placeholder="Concepto (ej. Renta, Transporte)">
+        <div style="display:flex; gap:6px;">
+          <input type="number" id="finTotal" placeholder="Total $">
+          <input type="number" id="finIndiv" placeholder="Individual $">
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <select id="finTipo"><option value="Fijo">Gasto Fijo</option><option value="Circulante">Circulante</option></select>
+        <button class="btn" onclick="addGasto()">Registrar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hecho</th><th>Concepto</th><th>Total</th><th>Indiv.</th><th>Tipo</th><th></th></tr></thead>
+          <tbody id="finanzasBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px; font-weight:700; display:flex; justify-content:space-between;">
+        <span>Total Gral: $<span id="sumTotal">0</span></span>
+        <span style="color:var(--primary);">Total Individual: $<span id="sumIndiv">0</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="anual" class="section">
+  <div class="card">
+    <div class="card-header">LISTA DE PENDIENTES CON ALARMA</div>
+    <div class="card-body">
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input type="text" id="nuevoPendiente" placeholder="Tarea pendiente...">
+        <input type="time" id="horaPendiente" style="width:125px;">
+        <button class="btn" onclick="addPendiente()">+</button>
+      </div>
+      <div id="listaPendientes"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header dark">FECHAS IMPORTANTES (ENERO - DICIEMBRE)</div>
+    <div class="card-body">
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <select id="mesImportante" style="width:130px;">
+          <option>Enero</option><option>Febrero</option><option>Marzo</option>
+          <option>Abril</option><option>Mayo</option><option>Junio</option>
+          <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+          <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+        </select>
+        <input type="text" id="textoFechaImp" placeholder="Ej. Día 15: Entrega de proyecto">
+        <button class="btn" onclick="addFechaImp()">+</button>
+      </div>
+      <div id="listaFechasImp"></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">IDEAS</div>
+      <div class="card-body"><textarea id="txtIdeas" placeholder="Anota tus ideas aquí..." oninput="db.fijo.ideas=this.value; saveDB();"></textarea></div>
+    </div>
+    <div class="card">
+      <div class="card-header">CÓDIGOS (ÍCONOS Y COLORES)</div>
+      <div class="card-body"><textarea id="txtCodigos" placeholder="Ej. 🔴 Urgente | 🔵 Escuela | ⭐ Meta" oninput="db.fijo.codigos=this.value; saveDB();"></textarea></div>
+    </div>
+  </div>
+</div>
+
+<div id="alarmToast">
+  <div><strong id="alarmTitle">🔔 Recordatorio</strong><br><small id="alarmDesc"></small></div>
+  <button class="btn btn-sm" style="background:white; color:var(--primary-dark);" onclick="cerrarAlarma()">Listo</button>
+</div>
+html
+<script>
+  const defaultDB = {
+    activeIdx: { semanas: 0, meses: 0, proyectos: 0, periodos: 0, finanzas: 0 },
+    semanas: [{ titulo: 'Semana Actual', horario: {}, prioridades: '', notas: '' }],
+    meses: [{ titulo: 'Mes Actual', horaDespertar: '', horaAcostar: '', porQueManana: '', porQueNoche: '', rutinas: {}, habitos: [{ nombre: 'Tomar agua', dias: {} }, { nombre: 'Ejercicio / Estiramiento', dias: {} }] }],
+    proyectos: [{ titulo: 'Meta / Proyecto Actual', metaTitulo: '', metaPorQue: '', metaInicio: '', metaLimite: '', metaEstrategia: '', progreso: 0, acciones: [], metaLogros: '' }],
+    periodos: [{ titulo: 'Periodo Actual', materias: [{ nombre: 'Materia 1', p1: '', trab: '', exam: '', proy: '', extra: '', final: '' }] }],
+    finanzas: [{ titulo: 'Corte Actual', gastos: [] }],
+    fijo: { fechasImp: [], pendientes: [], ideas: '', codigos: '' }
+  };
+
+  let db = JSON.parse(localStorage.getItem('planner_anual_v2')) || defaultDB;
+  function saveDB() { localStorage.setItem('planner_anual_v2', JSON.stringify(db)); }
+
+  function showTab(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function renderSelectores() {
+    ['semanas', 'meses', 'proyectos', 'periodos', 'finanzas'].forEach(cat => {
+      const sel = document.getElementById('sel_' + cat);
+      const active = db.activeIdx[cat];
+      sel.innerHTML = db[cat].map((hoja, idx) => `<option value="${idx}" ${idx === active ? 'selected' : ''}>${idx === 0 ? '🟢 ' + hoja.titulo + ' (Actual)' : '📁 ' + hoja.titulo}</option>`).join('');
+      document.getElementById('badge_' + cat).style.display = active > 0 ? 'block' : 'none';
+    });
+  }
+
+  function cambiarHoja(cat, idx) { db.activeIdx[cat] = Number(idx); saveDB(); renderAll(); }
+
+  function nuevaHoja(cat, sugerencia) {
+    const nombre = prompt(`Nombre para la nueva hoja (${sugerencia}):\nLa hoja actual quedará guardada en el historial.`, '');
+    if (!nombre || !nombre.trim()) return;
+    let nueva = {};
+    if (cat === 'semanas') nueva = { titulo: nombre.trim(), horario: {}, prioridades: '', notas: '' };
+    if (cat === 'meses') {
+      const habitosLimpios = db.meses[0].habitos.map(h => ({ nombre: h.nombre, dias: {} }));
+      nueva = { titulo: nombre.trim(), horaDespertar: db.meses[0].horaDespertar, horaAcostar: db.meses[0].horaAcostar, porQueManana: '', porQueNoche: '', rutinas: {}, habitos: habitosLimpios };
+    }
+    if (cat === 'proyectos') nueva = { titulo: nombre.trim(), metaTitulo: '', metaPorQue: '', metaInicio: '', metaLimite: '', metaEstrategia: '', progreso: 0, acciones: [], metaLogros: '' };
+    if (cat === 'periodos') nueva = { titulo: nombre.trim(), materias: [{ nombre: 'Materia 1', p1: '', trab: '', exam: '', proy: '', extra: '', final: '' }] };
+    if (cat === 'finanzas') nueva = { titulo: nombre.trim(), gastos: [] };
+    db[cat].unshift(nueva); db.activeIdx[cat] = 0; saveDB(); renderAll();
+  }
+
+  function getHoja(cat) { return db[cat][db.activeIdx[cat]]; }
+  function saveSheetField(cat, field, val) { getHoja(cat)[field] = val; saveDB(); }
+
+  const horas = ['6:00 AM','7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM','11:00 PM'];
+  function renderHorario() {
+    const hoja = getHoja('semanas');
+    document.getElementById('semPrioridades').value = hoja.prioridades || '';
+    document.getElementById('semNotas').value = hoja.notas || '';
+    const dia = document.getElementById('diaSelector').value;
+    if (!hoja.horario[dia]) hoja.horario[dia] = {};
+    const cont = document.getElementById('horasContainer'); cont.innerHTML = '';
+    horas.forEach((h, idx) => {
+      const item = hoja.horario[dia][h] || { texto: '', done: false };
+      const hour24 = String(idx + 6).padStart(2, '0') + ':00';
+      const row = document.createElement('div'); row.className = 'check-row';
+      row.innerHTML = `<span style="min-width:65px; font-size:0.76rem; font-weight:700; color:var(--primary);">${h}</span><input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleHora('${dia}','${h}',this.checked)"><input type="text" class="${item.done ? 'checked' : ''}" value="${item.texto}" placeholder="Actividad..." oninput="editHora('${dia}','${h}',this.value)"><button class="btn-bell" onclick="programarAlarma('${dia} ${h}', '${hour24}')">🔔</button>`;
+      cont.appendChild(row);
+    });
+  }
+  function toggleHora(dia, h, val) { const hoja = getHoja('semanas'); hoja.horario[dia][h] = { ...(hoja.horario[dia][h]||{}), done: val }; saveDB(); renderHorario(); }
+  function editHora(dia, h, val) { const hoja = getHoja('semanas'); hoja.horario[dia][h] = { ...(hoja.horario[dia][h]||{}), texto: val }; saveDB(); }
+
+  function renderRutinasYHabitos() {
+    const hoja = getHoja('meses');
+    document.getElementById('horaDespertar').value = hoja.horaDespertar || '';
+    document.getElementById('horaAcostar').value = hoja.horaAcostar || '';
+    document.getElementById('porQueManana').value = hoja.porQueManana || '';
+    document.getElementById('porQueNoche').value = hoja.porQueNoche || '';
+    ['manana', 'noche'].forEach(tipo => {
+      const cont = document.getElementById(tipo === 'manana' ? 'accionesManana' : 'accionesNoche'); cont.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const kT = `${tipo}_t_${i}`, kD = `${tipo}_d_${i}`;
+        cont.innerHTML += `<div class="check-row"><input type="checkbox" ${hoja.rutinas[kD] ? 'checked' : ''} onchange="getHoja('meses').rutinas['${kD}']=this.checked; saveDB();"><input type="text" value="${hoja.rutinas[kT]||''}" oninput="getHoja('meses').rutinas['${kT}']=this.value; saveDB();" placeholder="Acción ${i}"></div>`;
+      }
+    });
+    const habCont = document.getElementById('habitosContainer'); habCont.innerHTML = '';
+    hoja.habitos.forEach((hab, hIdx) => {
+      let daysHTML = '';
+      for (let d = 1; d <= 31; d++) daysHTML += `<div class="day-box ${hab.dias[d] ? 'done' : ''}" onclick="toggleHabito(${hIdx},${d})">${d}</div>`;
+      habCont.innerHTML += `<div style="margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:8px;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>${hab.nombre}</strong><button class="btn-del btn-sm" onclick="getHoja('meses').habitos.splice(${hIdx},1); saveDB(); renderRutinasYHabitos();">✕</button></div><div class="habit-days">${daysHTML}</div></div>`;
+    });
+  }
+  function addHabito() { const val = document.getElementById('nuevoHabito').value.trim(); if (!val) return; getHoja('meses').habitos.push({ nombre: val, dias: {} }); document.getElementById('nuevoHabito').value = ''; saveDB(); renderRutinasYHabitos(); }
+  function toggleHabito(hIdx, d) { const hab = getHoja('meses').habitos[hIdx]; hab.dias[d] = !hab.dias[d]; saveDB(); renderRutinasYHabitos(); }
+
+  function renderProyectos() {
+    const hoja = getHoja('proyectos');
+    document.getElementById('metaTitulo').value = hoja.metaTitulo || '';
+    document.getElementById('metaPorQue').value = hoja.metaPorQue || '';
+    document.getElementById('metaInicio').value = hoja.metaInicio || '';
+    document.getElementById('metaLimite').value = hoja.metaLimite || '';
+    document.getElementById('metaEstrategia').value = hoja.metaEstrategia || '';
+    document.getElementById('metaLogros').value = hoja.metaLogros || '';
+    const pCont = document.getElementById('progMeta'); pCont.innerHTML = '';
+    for (let p = 10; p <= 100; p += 10) pCont.innerHTML += `<div class="prog-step ${p <= (hoja.progreso||0) ? 'filled' : ''}" onclick="getHoja('proyectos').progreso=${p}; saveDB(); renderProyectos();">${p}%</div>`;
+    document.getElementById('accionesProyectoContainer').innerHTML = (hoja.acciones || []).map((a, i) => `<div class="check-row"><input type="checkbox" ${a.done?'checked':''} onchange="getHoja('proyectos').acciones[${i}].done=this.checked; saveDB(); renderProyectos();"><span style="flex:1; ${a.done?'text-decoration:line-through; color:var(--muted);':''}">${a.texto}</span><button class="btn-del" onclick="getHoja('proyectos').acciones.splice(${i},1); saveDB(); renderProyectos();">✕</button></div>`).join('');
+  }
+  function addAccionProyecto() { const txt = document.getElementById('nuevaAccionProy').value.trim(); if (!txt) return; getHoja('proyectos').acciones.push({ texto: txt, done: false }); document.getElementById('nuevaAccionProy').value = ''; saveDB(); renderProyectos(); }
+
+  function renderMaterias() {
+    const hoja = getHoja('periodos');
+    html
+    document.getElementById('materiasContainer').innerHTML = hoja.materias.map((m, i) => `<div style="border:1px solid var(--border); border-radius:8px; padding:8px; margin-bottom:10px;"><div style="display:flex; gap:6px; margin-bottom:6px;"><input type="text" value="${m.nombre}" placeholder="Nombre de la materia" oninput="getHoja('periodos').materias[${i}].nombre=this.value; saveDB();" style="font-weight:bold;"><button class="btn-del" onclick="getHoja('periodos').materias.splice(${i},1); saveDB(); renderMaterias();">✕</button></div><div class="table-wrap"><table><thead><tr><th>Parcial</th><th>Trabajos</th><th>Examen</th><th>Proyecto</th><th>Extras</th><th>Final</th></tr></thead><tbody><tr><td><input type="text" value="${m.p1}" oninput="getHoja('periodos').materias[${i}].p1=this.value; saveDB();"></td><td><input type="text" value="${m.trab}" oninput="getHoja('periodos').materias[${i}].trab=this.value; saveDB();"></td><td><input type="text" value="${m.exam}" oninput="getHoja('periodos').materias[${i}].exam=this.value; saveDB();"></td><td><input type="text" value="${m.proy}" oninput="getHoja('periodos').materias[${i}].proy=this.value; saveDB();"></td><td><input type="text" value="${m.extra}" oninput="getHoja('periodos').materias[${i}].extra=this.value; saveDB();"></td><td><input type="text" value="${m.final}" oninput="getHoja('periodos').materias[${i}].final=this.value; saveDB();" style="font-weight:bold; color:var(--primary);"></td></tr></tbody></table></div></div>`).join('');
+  }
+  function addMateria() { getHoja('periodos').materias.push({ nombre: '', p1: '', trab: '', exam: '', proy: '', extra: '', final: '' }); saveDB(); renderMaterias(); }
+
+  function renderFinanzas() {
+    const hoja = getHoja('finanzas'); let sTot = 0, sInd = 0;
+    document.getElementById('finanzasBody').innerHTML = hoja.gastos.map((g, i) => {
+      sTot += Number(g.total || 0); sInd += Number(g.indiv || 0);
+      return `<tr><td><input type="checkbox" ${g.done?'checked':''} onchange="getHoja('finanzas').gastos[${i}].done=this.checked; saveDB();"></td><td>${g.concepto}</td><td>$${g.total}</td><td>$${g.indiv}</td><td>${g.tipo}</td><td><button class="btn-del btn-sm" onclick="getHoja('finanzas').gastos.splice(${i},1); saveDB(); renderFinanzas();">✕</button></td></tr>`;
+    }).join('');
+    document.getElementById('sumTotal').textContent = sTot.toFixed(2); document.getElementById('sumIndiv').textContent = sInd.toFixed(2);
+  }
+  function addGasto() {
+    const concepto = document.getElementById('finConcepto').value.trim(), total = document.getElementById('finTotal').value || 0, indiv = document.getElementById('finIndiv').value || 0, tipo = document.getElementById('finTipo').value;
+    if (!concepto) return; getHoja('finanzas').gastos.push({ concepto, total, indiv, tipo, done: false });
+    document.getElementById('finConcepto').value = ''; document.getElementById('finTotal').value = ''; document.getElementById('finIndiv').value = ''; saveDB(); renderFinanzas();
+  }
+
+  function renderFijo() {
+    document.getElementById('txtIdeas').value = db.fijo.ideas || ''; document.getElementById('txtCodigos').value = db.fijo.codigos || '';
+    document.getElementById('listaFechasImp').innerHTML = db.fijo.fechasImp.map((f, i) => `<div class="check-row"><span style="background:var(--primary-light); color:white; padding:2px 8px; border-radius:6px; font-size:0.75rem;">${f.mes}</span><span style="flex:1; font-size:0.88rem;">${f.texto}</span><button class="btn-del" onclick="db.fijo.fechasImp.splice(${i},1); saveDB(); renderFijo();">✕</button></div>`).join('');
+    document.getElementById('listaPendientes').innerHTML = db.fijo.pendientes.map((p, i) => `<div class="check-row"><input type="checkbox" ${p.done?'checked':''} onchange="db.fijo.pendientes[${i}].done=this.checked; saveDB(); renderFijo();"><span style="flex:1; ${p.done?'text-decoration:line-through; color:var(--muted);':''}">${p.texto} ${p.hora ? `(${p.hora})` : ''}</span>${p.hora ? `<button class="btn-bell" onclick="programarAlarma('${p.texto}','${p.hora}')">🔔</button>` : ''}<button class="btn-del" onclick="db.fijo.pendientes.splice(${i},1); saveDB(); renderFijo();">✕</button></div>`).join('');
+  }
+  function addFechaImp() { const mes = document.getElementById('mesImportante').value, texto = document.getElementById('textoFechaImp').value.trim(); if (!texto) return; db.fijo.fechasImp.push({ mes, texto }); document.getElementById('textoFechaImp').value = ''; saveDB(); renderFijo(); }
+  function addPendiente() { const texto = document.getElementById('nuevoPendiente').value.trim(), hora = document.getElementById('horaPendiente').value; if (!texto) return; db.fijo.pendientes.push({ texto, hora, done: false }); document.getElementById('nuevoPendiente').value = ''; saveDB(); renderFijo(); if (hora) programarAlarma(texto, hora); }
+
+  let alarmasActivas = [];
+  function programarAlarma(titulo, horaStr) {
+    if (!horaStr) { alert('Elige primero una hora.'); return; }
+    if ("Notification" in window && Notification.permission !== "granted") Notification.requestPermission();
+    alarmasActivas.push({ titulo, horaStr, disparada: false });
+    if (confirm(`⏰ Recordatorio listo a las ${horaStr} ("${titulo}").\n\n¿Deseas descargarlo también para tu Calendario del teléfono y recibir notificación nativa?`)) {
+      const hoy = new Date().toISOString().slice(0,10).replace(/-/g,''), hhmm = horaStr.replace(':','') + '00';
+      const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${titulo}\nDTSTART:${hoy}T${hhmm}\nDTEND:${hoy}T${hhmm}\nBEGIN:VALARM\nTRIGGER:-PT0M\nACTION:DISPLAY\nDESCRIPTION:${titulo}\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'recordatorio.ics'; a.click();
+    }
+  }
+  setInterval(() => {
+    const ahora = new Date(), actual = String(ahora.getHours()).padStart(2,'0') + ':' + String(ahora.getMinutes()).padStart(2,'0');
+    alarmasActivas.forEach(al => {
+      if (al.horaStr === actual && !al.disparada) {
+        al.disparada = true; document.getElementById('alarmTitle').textContent = '🔔 ' + al.titulo; document.getElementById('alarmDesc').textContent = 'Hora programada: ' + al.horaStr; document.getElementById('alarmToast').style.display = 'flex';
+        if ("Notification" in window && Notification.permission === "granted") new Notification("Planner Digital", { body: al.titulo });
+      }
+    });
+  }, 10000);
+  function cerrarAlarma() { document.getElementById('alarmToast').style.display = 'none'; }
+  function renderAll() { renderSelectores(); renderHorario(); renderRutinasYHabitos(); renderProyectos(); renderMaterias(); renderFinanzas(); renderFijo(); }
+  renderAll();
+</script>
+</body>
+</html>
