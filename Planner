@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#002b80">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Planner Anual - Rutinas y Hábitos</title>
+  <style>
+    :root {
+      --primary-dark: #002060;
+      --primary: #0044cc;
+      --primary-light: #2b7de9;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #e11d48;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: white;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 2px 0 0; font-size: 0.75rem; opacity: 0.85; }
+
+    /* Índice / Navegación superior */
+    nav {
+      display: flex;
+      overflow-x: auto;
+      background: white;
+      border-bottom: 2px solid var(--primary-light);
+      position: sticky;
+      top: 62px;
+      z-index: 99;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav button {
+      flex: 0 0 auto;
+      padding: 11px 13px;
+      border: none;
+      background: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    nav button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .section { display: none; padding: 14px; max-width: 900px; margin: auto; }
+    .section.active { display: block; }
+
+    /* Barra de Control de Hojas e Historial */
+    .sheet-bar {
+      background: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+    }
+    .sheet-bar select {
+      flex: 1;
+      min-width: 160px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: white;
+    }
+    .history-badge {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      border: 1px solid #f59e0b;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      background: var(--primary-light);
+      color: white;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header.dark { background: var(--primary-dark); }
+    .card-body { padding: 12px; }
+
+    input[type="text"], input[type="time"], input[type="date"], input[type="number"], textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: #f8fafc;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); background: white; }
+    textarea { resize: vertical; min-height: 65px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { background: var(--primary-light); color: white; padding: 8px 6px; text-align: left; }
+    td { border: 1px solid var(--border); padding: 5px; }
+    td input { border: none; background: transparent; padding: 4px; width: 100%; }
+
+    .progress-bar {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+      margin: 8px 0;
+    }
+    .prog-step {
+      padding: 7px 2px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid var(--primary-light);
+      border-radius: 6px;
+      cursor: pointer;
+      background: white;
+      color: var(--primary);
+    }
+    .prog-step.filled { background: var(--primary-light); color: white; }
+
+    .habit-days {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 6px 0;
+    }
+    .day-box {
+      min-width: 29px;
+      height: 29px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .day-box.done { background: var(--success); color: white; border-color: var(--success); }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-new { background: var(--success); }
+    .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+    .btn-bell { background: #f59e0b; color: white; border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.8rem; }
+    .btn-del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .check-row input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--primary); }
+    .check-row input[type="text"].checked { text-decoration: line-through; color: var(--muted); }
+
+    #alarmToast {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      background: var(--primary-dark);
+      color: white;
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      z-index: 999;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PLANNER DIGITAL ANUAL</h1>
+  <p>Hojas dinámicas con historial oculto y recordatorios</p>
+</header>
+
+<nav id="mainNav">
+  <button class="active" onclick="showTab('horario', this)">⏰ Horario/Semana</button>
+  <button onclick="showTab('rutinas', this)">☀️ Rutinas/Hábitos</button>
+  <button onclick="showTab('metas', this)">🎯 Metas/Proyectos</button>
+  <button onclick="showTab('escuela', this)">🎓 Calificaciones</button>
+  <button onclick="showTab('finanzas', this)">💰 Finanzas</button>
+  <button onclick="showTab('anual', this)">📅 Fechas/Notas</button>
+</nav>
+
+<!-- 1. HORARIO Y PLANIFICADOR SEMANAL (CON HISTORIAL DE SEMANAS) -->
+<div id="horario" class="section active">
+  <div class="sheet-bar">
+    <span>📂 Hoja:</span>
+    <select id="sel_semanas" onchange="cambiarHoja('semanas', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('semanas', 'Ej. Semana 2 - Enero')">+ Nueva Semana</button>
+  </div>
+  <div id="badge_semanas" class="history-badge">👁️ Estás viendo una semana pasada del historial.</div>
+
+  <div class="card">
+    <div class="card-header">
+      <span>HORARIO DIARIO (6 AM - 11 PM)</span>
+      <select id="diaSelector" onchange="renderHorario()" style="width:auto; padding:4px 8px; font-weight:bold;">
+        <option value="LUNES">Lunes</option>
+        <option value="MARTES">Martes</option>
+        <option value="MIERCOLES">Miércoles</option>
+        <option value="JUEVES">Jueves</option>
+        <option value="VIERNES">Viernes</option>
+        <option value="SABADO">Sábado</option>
+        <option value="DOMINGO">Domingo</option>
+      </select>
+    </div>
+    <div class="card-body">
+      <div id="horasContainer"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header dark">RESUMEN Y PRIORIDADES DE ESTA SEMANA</div>
+    <div class="card-body">
+      <input type="text" id="semPrioridades" placeholder="Prioridades clave de la semana..." oninput="saveSheetField('semanas', 'prioridades', this.value)" style="margin-bottom:10px;">
+      <textarea id="semNotas" placeholder="Notas generales o pendientes para la siguiente semana..." oninput="saveSheetField('semanas', 'notas', this.value)"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- 2. RUTINAS Y HÁBITOS (CON HISTORIAL MENSUAL) -->
+<div id="rutinas" class="section">
+  <div class="sheet-bar">
+    <span>📂 Mes:</span>
+    <select id="sel_meses" onchange="cambiarHoja('meses', this.value)"></select>
+    <button class="btn btn-new" onclick="nuevaHoja('meses', 'Ej. Febrero 2027')">+ Nuevo Mes</button>
+  </div>
+  <div id="badge_meses" class="history-badge">👁️ Estás consultando el registro de un mes anterior.</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">☀️ RUTINA DE MAÑANA</div>
+      <div class="card-body">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="time" id="horaDespertar" onchange="saveSheetField('meses', 'horaDespertar', this.value)">
+          <button class="btn-bell" onclick="programarAlarma('Rutina de Mañana', document.getElementById('horaDespertar').value)">🔔 Alarma</button>
+        </div>
